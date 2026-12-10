@@ -1148,6 +1148,11 @@ namespace plume {
         bool enablePresentWait = false;
         uint32_t maxFrameLatency = 0;
 
+        // Vulkan only. With vsync enabled, use the mailbox present mode when the surface has it:
+        // the display shows the newest whole image at each refresh (no tearing) and neither
+        // present nor acquire waits for the display. Falls back to FIFO when it is missing.
+        bool preferMailbox = false;
+
         RenderSwapChainDesc() = default;
 
         RenderSwapChainDesc(RenderWindow renderWindow, RenderFormat format, uint32_t textureCount, bool enablePresentWait = false, uint32_t maxFrameLatency = 0) {

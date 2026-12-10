@@ -93,6 +93,10 @@ namespace plume {
         virtual bool needsResize() const = 0;
         virtual void setVsyncEnabled(bool vsyncEnabled) = 0;
         virtual bool isVsyncEnabled() const = 0;
+
+        // The present mode the swap chain was last created with, for logs. Empty where the
+        // backend has nothing to say.
+        virtual const char *getPresentModeName() const { return ""; }
         virtual uint32_t getWidth() const = 0;
         virtual uint32_t getHeight() const = 0;
         virtual RenderTexture *getTexture(uint32_t textureIndex) = 0;

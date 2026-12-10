@@ -2416,6 +2416,10 @@ namespace plume {
         if (immediatePresentModeSupported && !vsyncEnabled) {
             requiredPresentMode = VK_PRESENT_MODE_IMMEDIATE_KHR;
         }
+        // Mailbox on request: tear-free like FIFO, but nothing waits for the display.
+        else if (vsyncEnabled && desc.preferMailbox && mailboxPresentModeSupported) {
+            requiredPresentMode = VK_PRESENT_MODE_MAILBOX_KHR;
+        }
         // FIFO is guaranteed to be supported.
         else {
             requiredPresentMode = VK_PRESENT_MODE_FIFO_KHR;
@@ -2424,6 +2428,16 @@ namespace plume {
 
     bool VulkanSwapChain::isVsyncEnabled() const {
         return (createdPresentMode == VK_PRESENT_MODE_FIFO_KHR) || (createdPresentMode == VK_PRESENT_MODE_MAILBOX_KHR);
+    }
+
+    const char *VulkanSwapChain::getPresentModeName() const {
+        switch (createdPresentMode) {
+        case VK_PRESENT_MODE_IMMEDIATE_KHR: return "immediate";
+        case VK_PRESENT_MODE_MAILBOX_KHR: return "mailbox";
+        case VK_PRESENT_MODE_FIFO_KHR: return "fifo";
+        case VK_PRESENT_MODE_FIFO_RELAXED_KHR: return "fifo relaxed";
+        default: return "unknown";
+        }
     }
 
     uint32_t VulkanSwapChain::getWidth() const {
