@@ -1385,6 +1385,11 @@ namespace plume {
             }
         }
 
+        // The waitable object belongs to whoever asked for it.
+        if (waitableObject != NULL) {
+            CloseHandle(waitableObject);
+        }
+
         if (d3d != nullptr) {
             d3d->Release();
         }
