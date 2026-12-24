@@ -1353,6 +1353,7 @@ namespace plume {
         res = dxgiFactory->MakeWindowAssociation(desc.renderWindow, DXGI_MWA_NO_ALT_ENTER);
         if (FAILED(res)) {
             fprintf(stderr, "MakeWindowAssociation failed with error code 0x%lX.\n", res);
+            swapChain1->Release();
             return;
         }
 
@@ -1376,10 +1377,11 @@ namespace plume {
     }
 
     D3D12SwapChain::~D3D12SwapChain() {
-        for (uint32_t i = 0; i < desc.textureCount; i++) {
-            if (textures[i].d3d != nullptr) {
-                textures[i].d3d->Release();
-                textures[i].d3d = nullptr;
+        // There are no textures when the swap chain could not be created.
+        for (D3D12Texture &texture : textures) {
+            if (texture.d3d != nullptr) {
+                texture.d3d->Release();
+                texture.d3d = nullptr;
             }
         }
 
@@ -1389,6 +1391,10 @@ namespace plume {
     }
 
     bool D3D12SwapChain::present(uint32_t textureIndex, RenderCommandSemaphore **waitSemaphores, uint32_t waitSemaphoreCount) {
+        if (d3d == nullptr) {
+            return false;
+        }
+
         // If using present wait, we prefer using a SyncInterval of 0 even when Vsync is enabled. Tearing won't happen if DXGI_PRESENT_ALLOW_TEARING is not specified.
         const bool tearingAllowed = (swapChainFlags & DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING) != 0U;
         UINT syncInterval = (vsyncEnabled && !desc.enablePresentWait) ? 1 : 0;
@@ -1408,14 +1414,17 @@ namespace plume {
     bool D3D12SwapChain::resize() {
         getWindowSize(width, height);
 
-        // Don't resize the swap chain at all if the window doesn't have a valid size.
-        if ((width == 0) || (height == 0)) {
+        // Don't resize the swap chain at all if it could not be created or if the window doesn't have a valid size.
+        if ((d3d == nullptr) || (width == 0) || (height == 0)) {
             return false;
         }
 
-        for (uint32_t i = 0; i < desc.textureCount; i++) {
-            textures[i].d3d->Release();
-            textures[i].d3d = nullptr;
+        // The textures are already gone if the last resize failed.
+        for (D3D12Texture &texture : textures) {
+            if (texture.d3d != nullptr) {
+                texture.d3d->Release();
+                texture.d3d = nullptr;
+            }
         }
 
         HRESULT res = d3d->ResizeBuffers(0, 0, 0, DXGI_FORMAT_UNKNOWN, swapChainFlags);
@@ -1480,6 +1489,10 @@ namespace plume {
 
     bool D3D12SwapChain::acquireTexture(RenderCommandSemaphore *signalSemaphore, uint32_t *textureIndex) {
         assert(textureIndex != nullptr);
+        if (d3d == nullptr) {
+            return false;
+        }
+
         *textureIndex = d3d->GetCurrentBackBufferIndex();
         return true;
     }
