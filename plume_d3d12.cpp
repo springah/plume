@@ -3984,7 +3984,9 @@ namespace plume {
     }
 
     std::unique_ptr<RenderTexture> D3D12Device::createTexture(const RenderTextureDesc &desc) {
-        return std::make_unique<D3D12Texture>(this, nullptr, desc);
+        // Nothing, rather than a texture without a resource: the caller can then try a smaller one.
+        auto texture = std::make_unique<D3D12Texture>(this, nullptr, desc);
+        return (texture->d3d != nullptr) ? std::move(texture) : nullptr;
     }
 
     std::unique_ptr<RenderAccelerationStructure> D3D12Device::createAccelerationStructure(const RenderAccelerationStructureDesc &desc) {

@@ -4259,7 +4259,9 @@ namespace plume {
     }
 
     std::unique_ptr<RenderTexture> VulkanDevice::createTexture(const RenderTextureDesc &desc) {
-        return std::make_unique<VulkanTexture>(this, nullptr, desc);
+        // Nothing, rather than a texture without an image: the caller can then try a smaller one.
+        auto texture = std::make_unique<VulkanTexture>(this, nullptr, desc);
+        return (texture->vk != VK_NULL_HANDLE) ? std::move(texture) : nullptr;
     }
 
     std::unique_ptr<RenderAccelerationStructure> VulkanDevice::createAccelerationStructure(const RenderAccelerationStructureDesc &desc) {
