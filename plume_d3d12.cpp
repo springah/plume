@@ -1799,6 +1799,9 @@ namespace plume {
 
         this->device = device;
 
+        // Zeroes for as long as there is nothing to read back.
+        results.resize(queryCount);
+
         D3D12_QUERY_HEAP_DESC queryHeapDesc = {};
         queryHeapDesc.Type = D3D12_QUERY_HEAP_TYPE_TIMESTAMP;
         queryHeapDesc.Count = queryCount;
@@ -1810,7 +1813,6 @@ namespace plume {
         }
 
         readbackBuffer = device->createBuffer(RenderBufferDesc::ReadbackBuffer(sizeof(uint64_t) * queryCount));
-        results.resize(queryCount);
     }
 
     D3D12QueryPool::~D3D12QueryPool() {
@@ -1820,6 +1822,10 @@ namespace plume {
     }
 
     void D3D12QueryPool::queryResults() {
+        if (readbackBuffer == nullptr) {
+            return;
+        }
+
         void *readbackData = readbackBuffer->map();
         memcpy(results.data(), readbackData, sizeof(uint64_t) * results.size());
         readbackBuffer->unmap();
@@ -2459,6 +2465,10 @@ namespace plume {
 
         const D3D12QueryPool *interfaceQueryPool = static_cast<const D3D12QueryPool *>(queryPool);
         const D3D12Buffer *readbackBuffer = static_cast<const D3D12Buffer *>(interfaceQueryPool->readbackBuffer.get());
+        if (readbackBuffer == nullptr) {
+            return;
+        }
+
         d3d->EndQuery(interfaceQueryPool->d3d, D3D12_QUERY_TYPE_TIMESTAMP, queryIndex);
         d3d->ResolveQueryData(interfaceQueryPool->d3d, D3D12_QUERY_TYPE_TIMESTAMP, queryIndex, 1, readbackBuffer->d3d, queryIndex * sizeof(uint64_t));
     }
