@@ -3979,12 +3979,10 @@ namespace plume {
     }
     
     std::unique_ptr<RenderBuffer> D3D12Device::createBuffer(const RenderBufferDesc &desc) {
-        if ((desc.heapType == RenderHeapType::GPU_UPLOAD) && gpuUploadHeapFallback) {
-            return std::make_unique<D3D12Buffer>(this, customUploadPool.get(), desc);
-        }
-        else {
-            return std::make_unique<D3D12Buffer>(this, nullptr, desc);
-        }
+        // Nothing, rather than a buffer without a resource: the caller can then do without it.
+        D3D12Pool *pool = ((desc.heapType == RenderHeapType::GPU_UPLOAD) && gpuUploadHeapFallback) ? customUploadPool.get() : nullptr;
+        auto buffer = std::make_unique<D3D12Buffer>(this, pool, desc);
+        return (buffer->d3d != nullptr) ? std::move(buffer) : nullptr;
     }
 
     std::unique_ptr<RenderTexture> D3D12Device::createTexture(const RenderTextureDesc &desc) {

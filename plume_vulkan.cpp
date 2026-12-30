@@ -4257,7 +4257,9 @@ namespace plume {
     }
 
     std::unique_ptr<RenderBuffer> VulkanDevice::createBuffer(const RenderBufferDesc &desc) {
-        return std::make_unique<VulkanBuffer>(this, nullptr, desc);
+        // Nothing, rather than a buffer without a handle: the caller can then do without it.
+        auto buffer = std::make_unique<VulkanBuffer>(this, nullptr, desc);
+        return (buffer->vk != VK_NULL_HANDLE) ? std::move(buffer) : nullptr;
     }
 
     std::unique_ptr<RenderTexture> VulkanDevice::createTexture(const RenderTextureDesc &desc) {
